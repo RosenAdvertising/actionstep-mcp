@@ -1,8 +1,8 @@
 """Round 2 policy regressions through registered MCP calls, with mocked transport."""
 
 import pytest
-from .test_daybreak_security import api as api
-from .test_daybreak_security import invoke, text, BAD_URLS
+
+from .test_daybreak_security import BAD_URLS, invoke, text
 
 SETTING = "ACTIONSTEP_ALLOWED_DESTINATION_HOSTS"
 

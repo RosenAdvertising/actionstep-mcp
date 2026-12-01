@@ -6,17 +6,26 @@ import stat
 from unittest.mock import Mock
 
 import pytest
-from mcp.types import CallToolRequestParams
+from mcp.server import ServerRequestContext
+from mcp.types import CallToolRequestParams, CallToolResult, LATEST_PROTOCOL_VERSION
 
 from actionstep_mcp import client, credentials, server
 
 
-def invoke(name, arguments):
-    return asyncio.run(
+def invoke(name: str, arguments: dict) -> CallToolResult:
+    context = ServerRequestContext(
+        session=Mock(),
+        lifespan_context={},
+        protocol_version=LATEST_PROTOCOL_VERSION,
+        method="tools/call",
+    )
+    result = asyncio.run(
         server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name=name, arguments=arguments)
+            context, CallToolRequestParams(name=name, arguments=arguments)
         )
     )
+    assert isinstance(result, CallToolResult)
+    return result
 
 
 def text(result):
@@ -123,19 +132,6 @@ BAD_URLS = [
     "https://example.com\n/",
     "https://１２７.０.０.１/",
 ]
-
-
-@pytest.fixture
-def api(monkeypatch):
-    monkeypatch.setenv(
-        "ACTIONSTEP_ALLOWED_DESTINATION_HOSTS",
-        ".example.com,8.8.8.8,2606:4700:4700::1111",
-    )
-    instance = object.__new__(client.ActionstepClient)
-    instance.post = Mock(return_value={"ok": True})
-    instance.put = Mock(return_value={"ok": True})
-    monkeypatch.setattr(server, "ActionstepClient", lambda: instance)
-    return instance
 
 
 @pytest.mark.parametrize("url", BAD_URLS)

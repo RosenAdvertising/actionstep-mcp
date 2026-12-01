@@ -183,17 +183,17 @@ The server registers 144 tools.
 
 The server also registers three prompts and three resources.
 
-| Prompt | What it does |
-| --- | --- |
-| `daily_briefing` | Morning briefing: open actions, overdue tasks, today's calendar and recent time entries. |
-| `intake_triage` | Reviews a new matter's participants, tasks, billing settings and documents. Takes `action_id`. |
+| Prompt                   | What it does                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `daily_briefing`         | Morning briefing: open actions, overdue tasks, today's calendar and recent time entries.        |
+| `intake_triage`          | Reviews a new matter's participants, tasks, billing settings and documents. Takes `action_id`.  |
 | `matter_billing_summary` | Summarizes a matter's time entries, disbursements and billing configuration. Takes `action_id`. |
 
-| Resource | What it provides |
-| --- | --- |
-| `actionstep://action_types` | All action types (matter types) configured in your Actionstep organisation. |
+| Resource                         | What it provides                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `actionstep://action_types`      | All action types (matter types) configured in your Actionstep organisation.       |
 | `actionstep://participant_types` | All participant types (contact roles) such as client, opposing party and witness. |
-| `actionstep://security-notes` | Security notes for the server, including webhook destination checks. |
+| `actionstep://security-notes`    | Security notes for the server, including webhook destination checks.              |
 
 ## Requirements
 
@@ -231,13 +231,13 @@ Setup saves the client ID, client secret and API endpoint to your operating syst
 
 The server reads these variables, which you can also set in its environment. The OAuth tokens always come from the setup command, so run it even when you supply the other values through the environment.
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `ACTIONSTEP_CLIENT_ID` | Yes (saved by setup) | Credential store | Actionstep OAuth client ID. |
-| `ACTIONSTEP_CLIENT_SECRET` | Yes (saved by setup) | Credential store | Actionstep OAuth client secret. |
-| `ACTIONSTEP_API_ENDPOINT` | Yes (saved by setup) | Credential store or the OAuth token file | Your organisation's Actionstep API endpoint (see [Authentication notes](#authentication-notes)). |
-| `ACTIONSTEP_MCP_USE_KEYRING` | No | `1` | Set to `0` to skip the operating system keyring and use environment credentials and the file fallback on a headless host. |
-| `ACTIONSTEP_ALLOWED_DESTINATION_HOSTS` | No | Unset | Administrator allowlist for webhook destination hosts (see [Webhook destination allowlist](#webhook-destination-allowlist)). |
+| Variable                               | Required             | Default                                  | Purpose                                                                                                                      |
+| -------------------------------------- | -------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ACTIONSTEP_CLIENT_ID`                 | Yes (saved by setup) | Credential store                         | Actionstep OAuth client ID.                                                                                                  |
+| `ACTIONSTEP_CLIENT_SECRET`             | Yes (saved by setup) | Credential store                         | Actionstep OAuth client secret.                                                                                              |
+| `ACTIONSTEP_API_ENDPOINT`              | Yes (saved by setup) | Credential store or the OAuth token file | Your organisation's Actionstep API endpoint (see [Authentication notes](#authentication-notes)).                             |
+| `ACTIONSTEP_MCP_USE_KEYRING`           | No                   | `1`                                      | Set to `0` to skip the operating system keyring and use environment credentials and the file fallback on a headless host.    |
+| `ACTIONSTEP_ALLOWED_DESTINATION_HOSTS` | No                   | Unset                                    | Administrator allowlist for webhook destination hosts (see [Webhook destination allowlist](#webhook-destination-allowlist)). |
 
 ## Usage with Claude Desktop
 
@@ -248,7 +248,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "actionstep": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/actionstep-mcp", "actionstep-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/actionstep-mcp",
+        "actionstep-mcp"
+      ]
     }
   }
 }
@@ -262,13 +268,13 @@ Stdio is the default. Set `ACTIONSTEP_MCP_TRANSPORT=streamable-http` to serve th
 
 > **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `ACTIONSTEP_MCP_ALLOWED_HOSTS` and `ACTIONSTEP_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `ACTIONSTEP_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. |
-| `ACTIONSTEP_MCP_HOST` | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `ACTIONSTEP_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `ACTIONSTEP_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `ACTIONSTEP_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
+| Variable                         | Default     | Purpose                                                                                                                                                  |
+| -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACTIONSTEP_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`.                                                                                                                            |
+| `ACTIONSTEP_MCP_HOST`            | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `ACTIONSTEP_MCP_ALLOWED_HOSTS`. |
+| `PORT`                           | `8080`      | Port; must be an integer.                                                                                                                                |
+| `ACTIONSTEP_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                             |
+| `ACTIONSTEP_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
 
 Actionstep credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
 
@@ -282,19 +288,19 @@ Point the MCP client at `http://127.0.0.1:8080/mcp`. Responses use the SDK's def
 
 A failed tool call returns an MCP error result (`isError`) with a fixed message. The server never passes an Actionstep response body, a request URL, a credential or an input value back to the client.
 
-| Situation | What the tool returns |
-| --- | --- |
-| Setup missing or incomplete | A message telling you to run `actionstep-mcp-setup` (from your clone: `uv run actionstep-mcp-setup`). |
-| Authorization expired (HTTP 401, or a failed token refresh) | "Actionstep authorization expired. Run: actionstep-mcp-setup" |
-| Access denied (HTTP 403) | "Actionstep access denied: the connected account lacks permission for this action (or the authorization expired; re-run actionstep-mcp-setup if so)." |
-| Rate limited (HTTP 429) | "Actionstep rate limit reached. Retry in N seconds." where N comes from the `Retry-After` header. |
-| Rejected request (HTTP 400 or 422) | "Actionstep rejected the request. Check the supplied values and try again." |
-| Any other HTTP error status | "Actionstep request failed. Check the request and try again." |
-| Timeout or connection failure | "Actionstep connection timed out or failed. Check connectivity and retry." Tools that create, update or delete data add that the write outcome is unknown and that you should check whether it completed before retrying. |
-| Invalid tool arguments | A message naming the argument and its expected type, such as "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200." |
-| Configured API endpoint outside `actionstep.com` or `actionstepstaging.com` | "Invalid Actionstep request values. Check the supplied values and try again." |
-| Response that is not valid JSON | "Actionstep returned an unexpected response. Try again or contact support." |
-| Anything else | "Actionstep request failed unexpectedly. Check the application log for details." |
+| Situation                                                                   | What the tool returns                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup missing or incomplete                                                 | A message telling you to run `actionstep-mcp-setup` (from your clone: `uv run actionstep-mcp-setup`).                                                                                                                     |
+| Authorization expired (HTTP 401, or a failed token refresh)                 | "Actionstep authorization expired. Run: actionstep-mcp-setup"                                                                                                                                                             |
+| Access denied (HTTP 403)                                                    | "Actionstep access denied: the connected account lacks permission for this action (or the authorization expired; re-run actionstep-mcp-setup if so)."                                                                     |
+| Rate limited (HTTP 429)                                                     | "Actionstep rate limit reached. Retry in N seconds." where N comes from the `Retry-After` header.                                                                                                                         |
+| Rejected request (HTTP 400 or 422)                                          | "Actionstep rejected the request. Check the supplied values and try again."                                                                                                                                               |
+| Any other HTTP error status                                                 | "Actionstep request failed. Check the request and try again."                                                                                                                                                             |
+| Timeout or connection failure                                               | "Actionstep connection timed out or failed. Check connectivity and retry." Tools that create, update or delete data add that the write outcome is unknown and that you should check whether it completed before retrying. |
+| Invalid tool arguments                                                      | A message naming the argument and its expected type, such as "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."                                                       |
+| Configured API endpoint outside `actionstep.com` or `actionstepstaging.com` | "Invalid Actionstep request values. Check the supplied values and try again."                                                                                                                                             |
+| Response that is not valid JSON                                             | "Actionstep returned an unexpected response. Try again or contact support."                                                                                                                                               |
+| Anything else                                                               | "Actionstep request failed unexpectedly. Check the application log for details."                                                                                                                                          |
 
 Every Actionstep request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing) and retries, up to 3 times per request and 60 seconds of total waiting per tool call; if the next wait would exceed what is left, the tool returns the rate-limit message at once. On HTTP 401 the server refreshes the OAuth access token once and repeats the request. It does not retry timeouts, connection failures or 5xx responses. A failed resource read returns the same fixed unexpected-error message.
 

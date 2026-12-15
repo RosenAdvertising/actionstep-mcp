@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actionstep MCP Server — full Actionstep API coverage via MCPServer."""
+"""Actionstep MCP server for practice management."""
 
 import asyncio
 import json
@@ -32,9 +32,11 @@ mcp = MCPServer(
     title="Actionstep MCP",
     version=__version__,
     instructions=(
-        "Full access to Actionstep practice management: actions (matters), participants "
-        "(contacts), tasks, time records, time entries, disbursements, calendar, emails, "
-        "SMS, file notes, documents, data collections, webhooks, and more."
+        "Read, create and update Actionstep actions (matters). Actions cannot be deleted. "
+        "Manage participants, tasks, time records, time entries, disbursements, "
+        "calendar appointments, file notes and webhooks. Read, create and delete "
+        "emails and action documents. Read and create SMS messages and data collection "
+        "records. Deletion is available only for record types with a delete tool."
     ),
 )
 
@@ -1928,7 +1930,7 @@ def security_notes_resource() -> str:
     return """\
 # Actionstep MCP — Security Notes
 
-## Webhook SSRF Protection (SEC-E)
+## Webhook SSRF protection
 
 The `create_rest_hook` tool validates the `target_url` parameter before
 registering any webhook subscription. The validation enforces:
@@ -1956,11 +1958,20 @@ def daily_briefing() -> str:
     """Morning briefing: overdue tasks, today's calendar, and unbilled time summary."""
     return """You are a legal assistant. Run a morning briefing using the Actionstep tools:
 
-1. List all open actions (list_actions with status=open) — note any recently created
-2. List all pending tasks (list_tasks) — flag any overdue (due before today) with ⚠️
-3. List today's calendar appointments (list_calendar_appointments)
-4. List time entries logged in the last 7 days (list_time_entries) — identify unbilled work
-5. Summarize: what needs attention today, ranked by urgency
+For each list below, start with page=1 and limit=200. Increment page by 1 until
+you receive a short page (fewer than 200 records before filtering).
+If you stop early, report partial coverage for that list and say which pages you reviewed.
+
+list_tasks, list_calendar_appointments and list_time_entries have no status or date filters.
+Filter locally using the firm's time zone.
+
+1. Call list_actions with status=open and note recently created matters.
+2. Call list_tasks and keep pending tasks by status. Use the due date to identify
+   tasks due today and flag overdue tasks (due before today) with ⚠️.
+3. Call list_calendar_appointments and keep appointments whose start date is today.
+4. Call list_time_entries and keep entries with an entry date in the last 7 days
+   (today and the previous 6 days). Identify unbilled work in that period.
+5. Rank items needing attention today by urgency.
 
 Be specific — include action names, task names, due dates, and amounts. Keep it concise."""
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "actionstep-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server for Actionstep: matters, participants, tasks, time and billing."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,8 +26,8 @@ classifiers = [
 dependencies = [
     "mcp>=2.3,<3",
     "pydantic>=2.13,<3",
-    "requests>=2.34.2",
-    "keyring>=25.7.0",
+    "requests>=2.34.2,<3",
+    "keyring>=25.7.0,<26",
 ]
 
 [dependency-groups]

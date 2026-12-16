@@ -17,7 +17,7 @@ from threading import Lock
 import requests
 
 from actionstep_mcp import credentials
-from actionstep_mcp.errors import SafeToolError
+from actionstep_mcp.errors import SafeToolError, rate_limit_error, transport_error
 from actionstep_mcp.url_security import (
     UnsafeURL,
     validate_api_endpoint,
@@ -41,15 +41,19 @@ def _path_id(value, parameter: str) -> str:
         or str(value) in {".", ".."}
         or re.fullmatch(r"[A-Za-z0-9._~-]+", str(value)) is None
     ):
-        message = f"Invalid argument '{parameter}': use {expected}."
+        message = f"VALIDATION_ERROR: Invalid argument '{parameter}'. Use {expected}."
         raise SafeToolError(message)
     return urllib.parse.quote(str(value), safe="")
+
+
+MAX_RETRIES = 3
+RETRY_SECONDS = 60
 
 
 class RetryBudget:
     """Track aggregate Retry-After sleeps for one MCP tool invocation."""
 
-    def __init__(self, seconds=60):
+    def __init__(self, seconds=RETRY_SECONDS):
         self.remaining = seconds
 
 
@@ -190,7 +194,7 @@ class TokenManager:
             )
         except requests.RequestException:
             raise SafeToolError(
-                "Actionstep authorization refresh timed out or failed; the outcome is unknown. "
+                "TIMEOUT: Actionstep authorization refresh failed and the outcome is unknown. "
                 "Check whether it completed before retrying."
             ) from None
         if resp.status_code == 200:
@@ -204,9 +208,7 @@ class TokenManager:
             self.save(new_tokens)
             return new_tokens
         if resp.status_code == 429:
-            raise SafeToolError(
-                f"Actionstep rate limit reached. Retry in {_retry_after_seconds(resp)} seconds."
-            ) from None
+            raise rate_limit_error(_retry_after_seconds(resp), 0) from None
         logger.warning(
             "Actionstep OAuth refresh failed with status %s",
             resp.status_code,
@@ -265,14 +267,7 @@ class ActionstepClient:
                 method, url, params=params, json=json_body, timeout=30
             )
         except requests.RequestException:
-            if method.upper() in {"POST", "PUT", "PATCH", "DELETE"}:
-                raise SafeToolError(
-                    "Actionstep connection timed out or failed; the write outcome is unknown. "
-                    "Check whether it completed before retrying."
-                ) from None
-            raise SafeToolError(
-                "Actionstep connection timed out or failed. Check connectivity and retry."
-            ) from None
+            raise transport_error(method.upper() not in {"GET", "HEAD"}) from None
 
         if resp.status_code == 403:
             raise RuntimeError("Actionstep API error 403")
@@ -286,10 +281,11 @@ class ActionstepClient:
                 params=params,
                 json_body=json_body,
                 retry=False,
+                _rate_retries=_rate_retries,
                 _retry_budget=retry_budget,
             )
 
-        if resp.status_code == 429 and _rate_retries < 3:
+        if resp.status_code == 429 and _rate_retries < MAX_RETRIES:
             retry_after = _retry_after_seconds(resp)
             logger.warning(
                 "actionstep_rate_limited retry_after_seconds=%s retry=%s",
@@ -302,9 +298,7 @@ class ActionstepClient:
                 },
             )
             if retry_after > retry_budget.remaining:
-                raise SafeToolError(
-                    f"Actionstep rate limit reached. Retry in {retry_after} seconds."
-                ) from None
+                raise rate_limit_error(retry_after, _rate_retries) from None
             if retry_after > 0:
                 time.sleep(retry_after)
                 retry_budget.remaining -= retry_after
@@ -319,9 +313,7 @@ class ActionstepClient:
             )
 
         if resp.status_code == 429:
-            raise SafeToolError(
-                f"Actionstep rate limit reached. Retry in {_retry_after_seconds(resp)} seconds."
-            )
+            raise rate_limit_error(_retry_after_seconds(resp), _rate_retries)
 
         if not 200 <= resp.status_code < 300:
             logger.warning(

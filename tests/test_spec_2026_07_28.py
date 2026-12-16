@@ -162,13 +162,18 @@ def test_cacheable_results_are_complete_private_and_deterministic() -> None:
     assert first_names == second_names
     assert len(first_names) == 144
     assert all(tool["inputSchema"]["type"] == "object" for tool in first_tools["tools"])
-    assert len(prompts["prompts"]) == 3
+    assert len(prompts["prompts"]) == 4
     assert [item["uri"] for item in resources["resources"]] == [
         "actionstep://action_types",
         "actionstep://participant_types",
+        "actionstep://capabilities",
+        "actionstep://guide/workflows",
+        "actionstep://reference/safety",
         "actionstep://security-notes",
     ]
-    assert templates["resourceTemplates"] == []
+    assert [item["uriTemplate"] for item in templates["resourceTemplates"]] == [
+        "actionstep://schema/{entity}"
+    ]
 
 
 def test_resource_read_cache_hints_and_not_found_error(monkeypatch) -> None:

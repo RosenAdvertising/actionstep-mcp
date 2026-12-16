@@ -20,27 +20,27 @@ from tests.test_spec_2026_07_28 import _post_modern, _result
     [
         (
             RuntimeError("ACTIONSTEP_API_ENDPOINT not set. Run: actionstep-mcp-setup"),
-            "ACTIONSTEP_API_ENDPOINT not set. Run: actionstep-mcp-setup",
+            "AUTH_FAILED: Actionstep configuration is incomplete. Run actionstep-mcp-setup.",
         ),
         (
             RuntimeError("Actionstep API error 401"),
-            "Actionstep authorization expired. Run: actionstep-mcp-setup",
+            "AUTH_FAILED: Actionstep authorization expired. Run actionstep-mcp-setup.",
         ),
         (
             RuntimeError("Actionstep API error 403"),
-            "Actionstep access denied: the connected account lacks permission for this action (or the authorization expired; re-run actionstep-mcp-setup if so).",
+            "PERMISSION_DENIED: Actionstep access denied. Ask your administrator to check permissions or run actionstep-mcp-setup again.",
         ),
         (
             RuntimeError("Actionstep API error 429"),
-            "Actionstep rate limit reached. Retry after the time specified by Actionstep.",
+            "RATE_LIMITED: Actionstep rate limit reached. Wait for the vendor's retry interval.",
         ),
         (
             requests.Timeout("secret.invalid?token=sentinel"),
-            "Actionstep connection timed out or failed. Check connectivity and retry.",
+            "TIMEOUT: Actionstep connection timed out or failed. Check connectivity and retry.",
         ),
         (
             requests.ConnectionError("secret.invalid?token=sentinel"),
-            "Actionstep connection timed out or failed. Check connectivity and retry.",
+            "TIMEOUT: Actionstep connection timed out or failed. Check connectivity and retry.",
         ),
         (RuntimeError("secret.invalid?token=sentinel"), SAFE_FALLBACK),
     ],
@@ -74,7 +74,7 @@ def test_write_transport_errors_warn_unknown_outcome(method, failure):
     with pytest.raises(Exception) as exc:
         client._request(method, "actions/1")
     assert str(exc.value) == (
-        "Actionstep connection timed out or failed; the write outcome is unknown. "
+        "TIMEOUT: Actionstep connection timed out or failed and the write outcome is unknown. "
         "Check whether it completed before retrying."
     )
 
@@ -97,7 +97,7 @@ def test_write_timeout_has_unknown_outcome_and_is_error(monkeypatch):
     result = _result(response)
     assert result["isError"] is True
     assert result["content"][0]["text"] == (
-        "Actionstep connection timed out or failed; the write outcome is unknown. "
+        "TIMEOUT: Actionstep connection timed out or failed and the write outcome is unknown. "
         "Check whether it completed before retrying."
     )
     assert "sentinel" not in result["content"][0]["text"]
@@ -109,23 +109,23 @@ def test_write_timeout_has_unknown_outcome_and_is_error(monkeypatch):
         (
             "get_current_user",
             requests.Timeout,
-            "Actionstep connection timed out or failed. Check connectivity and retry.",
+            "TIMEOUT: Actionstep connection timed out or failed. Check connectivity and retry.",
         ),
         (
             "get_current_user",
             requests.ConnectionError,
-            "Actionstep connection timed out or failed. Check connectivity and retry.",
+            "TIMEOUT: Actionstep connection timed out or failed. Check connectivity and retry.",
         ),
         (
             "create_action",
             requests.Timeout,
-            "Actionstep connection timed out or failed; the write outcome is unknown. "
+            "TIMEOUT: Actionstep connection timed out or failed and the write outcome is unknown. "
             "Check whether it completed before retrying.",
         ),
         (
             "create_action",
             requests.ConnectionError,
-            "Actionstep connection timed out or failed; the write outcome is unknown. "
+            "TIMEOUT: Actionstep connection timed out or failed and the write outcome is unknown. "
             "Check whether it completed before retrying.",
         ),
     ],
@@ -264,7 +264,7 @@ def test_retry_after_budget_is_shared_across_independent_tool_requests(monkeypat
         client.get("actions")
         with pytest.raises(Exception) as exc:
             client.get("participants")
-        assert str(exc.value) == "Actionstep rate limit reached. Retry in 40 seconds."
+        assert str(exc.value) == "RATE_LIMITED: Actionstep rate limit reached after 0 automatic retries. Retry in 40 seconds."
         assert sleeps == [40]
         assert budget.remaining == 20
     finally:
@@ -282,7 +282,7 @@ def test_oauth_refresh_transport_error_reports_unknown_post_outcome(monkeypatch)
     with pytest.raises(Exception) as exc:
         manager.refresh()
     assert str(exc.value) == (
-        "Actionstep authorization refresh timed out or failed; the outcome is unknown. "
+        "TIMEOUT: Actionstep authorization refresh failed and the outcome is unknown. "
         "Check whether it completed before retrying."
     )
 
@@ -413,7 +413,7 @@ def test_validation_reports_safe_shape_without_rejected_value():
     assert result["isError"] is True
     assert (
         result["content"][0]["text"]
-        == "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."
+        == "VALIDATION_ERROR: Invalid argument 'limit'. Expected integer greater than or equal to 1 and less than or equal to 200."
     )
 
 
@@ -438,8 +438,8 @@ def test_oauth_403_has_permission_guidance():
     from actionstep_mcp.errors import safe_error
 
     assert str(safe_error(RuntimeError("Token refresh failed (403)"))) == (
-        "Actionstep access denied: the connected account lacks permission for this action "
-        "(or the authorization expired; re-run actionstep-mcp-setup if so)."
+        "PERMISSION_DENIED: Actionstep access denied. "
+        "Ask your administrator to check permissions or run actionstep-mcp-setup again."
     )
 
 

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rosenadvertising/actionstep-mcp",
+  "description": "Manage Actionstep matters, contacts, tasks, appointments, time and expenses.",
+  "repository": {
+    "url": "https://github.com/RosenAdvertising/actionstep-mcp",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "actionstep-mcp",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ACTIONSTEP_CLIENT_ID",
+          "description": "Actionstep OAuth application ID saved by setup.",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_CLIENT_SECRET",
+          "description": "Actionstep OAuth application secret saved by setup.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ACTIONSTEP_API_ENDPOINT",
+          "description": "Organisation API endpoint returned during OAuth setup.",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_MCP_USE_KEYRING",
+          "description": "Use the OS keyring unless set to 0.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_ALLOWED_DESTINATION_HOSTS",
+          "description": "Approved webhook destination hosts, separated by commas.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_MCP_TRANSPORT",
+          "description": "Defaults to stdio. Use streamable-http only for an HTTP deployment.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_MCP_HOST",
+          "description": "Bind address for HTTP mode. Defaults to loopback.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "PORT",
+          "description": "Port for HTTP mode. Defaults to 8080.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_MCP_ALLOWED_HOSTS",
+          "description": "Allowed HTTP Host headers for non-loopback deployments.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ACTIONSTEP_MCP_ALLOWED_ORIGINS",
+          "description": "Allowed browser origins for HTTP deployments.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

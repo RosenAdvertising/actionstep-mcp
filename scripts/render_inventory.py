@@ -40,8 +40,12 @@ async def render(markdown: str) -> str:
 
 if __name__ == "__main__":
     os.environ.update(
-        ACTIONSTEP_MCP_USE_KEYRING="0", ACTIONSTEP_CLIENT_ID="offline",
-        ACTIONSTEP_CLIENT_SECRET="offline", ACTIONSTEP_API_ENDPOINT="https://offline.invalid",
+        ACTIONSTEP_MCP_USE_KEYRING="0",
+        ACTIONSTEP_CLIENT_ID="offline",
+        ACTIONSTEP_CLIENT_SECRET="offline",
+        ACTIONSTEP_API_ENDPOINT="https://offline.invalid",
     )
     path = Path(__file__).resolve().parents[1] / "README.md"
-    path.write_text(asyncio.run(render(path.read_text(encoding="utf-8"))), encoding="utf-8")
+    path.write_text(
+        asyncio.run(render(path.read_text(encoding="utf-8"))), encoding="utf-8"
+    )

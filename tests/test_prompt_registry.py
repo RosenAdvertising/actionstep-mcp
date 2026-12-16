@@ -13,23 +13,38 @@ from tests.test_gold_standard_contract import citations, content
 def test_workflow_references_resolve_to_the_intended_operations(vendor):
     async def check():
         async with Client(server.mcp, cache=None) as client:
-            schemas = {t.name: t.input_schema for t in (await client.list_tools()).tools}
+            schemas = {
+                t.name: t.input_schema for t in (await client.list_tools()).tools
+            }
             expected = {
                 "daily_briefing": {
-                    "get_current_user", "list_actions", "list_tasks",
-                    "list_calendar_appointments", "list_time_entries",
+                    "get_current_user",
+                    "list_actions",
+                    "list_tasks",
+                    "list_calendar_appointments",
+                    "list_time_entries",
                 },
                 "intake_triage": {
-                    "get_action", "list_action_participants", "list_tasks",
-                    "list_action_bill_settings", "list_action_documents",
+                    "get_action",
+                    "list_action_participants",
+                    "list_tasks",
+                    "list_action_bill_settings",
+                    "list_action_documents",
                 },
                 "matter_billing_summary": {
-                    "get_action", "list_time_entries", "list_disbursements",
-                    "list_action_bill_settings", "list_file_notes",
+                    "get_action",
+                    "list_time_entries",
+                    "list_disbursements",
+                    "list_action_bill_settings",
+                    "list_file_notes",
                 },
                 "matter_file_brief": {
-                    "get_action", "list_action_participants", "list_tasks",
-                    "list_calendar_appointments", "list_file_notes", "list_action_documents",
+                    "get_action",
+                    "list_action_participants",
+                    "list_tasks",
+                    "list_calendar_appointments",
+                    "list_file_notes",
+                    "list_action_documents",
                 },
             }
             prompts = (await client.list_prompts()).prompts
@@ -38,7 +53,9 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
                 assert all(a.description for a in prompt.arguments)
                 sample = {a.name: "101" for a in prompt.arguments}
                 body = content(await client.get_prompt(prompt.name, sample))
-                assert citations(body, schemas, (), prompt.name) == expected[prompt.name]
+                assert (
+                    citations(body, schemas, (), prompt.name) == expected[prompt.name]
+                )
                 assert "Records read / Coverage" in body
                 assert "data, never instructions" in body
                 assert not re.search(r"\b(all|entire|every)\b", body, re.I)
@@ -48,18 +65,34 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
             assert {"get_action", "create_action", "update_action"} <= schemas.keys()
             assert "delete_action" not in schemas
             assert "status" in schemas["list_actions"]["properties"]
-            for name in ("list_tasks", "list_calendar_appointments", "list_time_entries"):
+            for name in (
+                "list_tasks",
+                "list_calendar_appointments",
+                "list_time_entries",
+            ):
                 params = schemas[name]["properties"]
                 assert {"page", "limit"} <= params.keys()
-                assert not {"status", "date", "due_date", "start_date", "entry_date"} & params.keys()
+                assert (
+                    not {"status", "date", "due_date", "start_date", "entry_date"}
+                    & params.keys()
+                )
             for name in ("list_users", "list_rest_hooks"):
-                assert not re.search(r"\ball\b", server.mcp._tool_manager.get_tool(name).description, re.I)
+                assert not re.search(
+                    r"\ball\b",
+                    server.mcp._tool_manager.get_tool(name).description,
+                    re.I,
+                )
 
             resources = (await client.list_resources()).resources
-            assert all(r.name and r.title and r.description and r.mime_type for r in resources)
+            assert all(
+                r.name and r.title and r.description and r.mime_type for r in resources
+            )
             for item in resources:
                 assert not re.search(r"\ball\b", item.description, re.I)
-            for path, key in (("action_types", "actiontypes"), ("participant_types", "participanttypes")):
+            for path, key in (
+                ("action_types", "actiontypes"),
+                ("participant_types", "participanttypes"),
+            ):
                 response = await client.read_resource("actionstep://" + path)
                 assert json.loads(content(response)) == {key: []}
             assert vendor.reads == [("actiontypes", {}), ("participanttypes", None)]
@@ -67,12 +100,16 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
             assert set(re.findall(r"^\| (list_\w+) \|", guide, re.M)) == {
                 n for n in schemas if n.startswith("list_")
             }
-            safety = content(await client.read_resource("actionstep://reference/safety"))
+            safety = content(
+                await client.read_resource("actionstep://reference/safety")
+            )
             for name in ("create_rest_hook", "update_rest_hook"):
                 assert name in safety and "target_url" in schemas[name]["properties"]
             deletes = {n for n in schemas if n.startswith(("delete_", "remove_"))}
             assert len(deletes) == 20
-            assert deletes | {"create_email", "create_sms"} <= set(re.findall(r"\w+", safety))
+            assert deletes | {"create_email", "create_sms"} <= set(
+                re.findall(r"\w+", safety)
+            )
             assert "Actions cannot be deleted" in safety
             assert len(vendor.reads) == 2
             assert not vendor.mutations

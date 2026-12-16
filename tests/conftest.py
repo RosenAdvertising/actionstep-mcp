@@ -47,7 +47,9 @@ class OfflineVendor:
         if status != 200:
             data = {"detail": self.marker}
         return SimpleNamespace(
-            status_code=status, content=b"fixture", headers={"Retry-After": "61"},
+            status_code=status,
+            content=b"fixture",
+            headers={"Retry-After": "61"},
             json=lambda: data,
         )
 
@@ -77,15 +79,22 @@ def gold_adapter(vendor):
         tools = await server.mcp.list_tools()
         samples = {
             tool.name: {key: "101" for key in tool.input_schema.get("required", [])}
-            for tool in tools if tool.name.startswith(("list_", "get_"))
+            for tool in tools
+            if tool.name.startswith(("list_", "get_"))
         }
         assert len(samples) == 82
         async with Client(server.mcp, mode="legacy", cache=None) as client:
+
             async def error_probe(code, marker):
                 statuses = {
-                    "AUTH_FAILED": 401, "PERMISSION_DENIED": 403, "NOT_FOUND": 404,
-                    "VALIDATION_ERROR": 422, "RATE_LIMITED": 429, "UPSTREAM_ERROR": 500,
-                    "TIMEOUT": "timeout", "UNSUPPORTED": 501,
+                    "AUTH_FAILED": 401,
+                    "PERMISSION_DENIED": 403,
+                    "NOT_FOUND": 404,
+                    "VALIDATION_ERROR": 422,
+                    "RATE_LIMITED": 429,
+                    "UPSTREAM_ERROR": 500,
+                    "TIMEOUT": "timeout",
+                    "UNSUPPORTED": 501,
                 }
                 vendor.failure = ("actions/101", 1, statuses[code])
                 vendor.marker = marker
@@ -94,7 +103,9 @@ def gold_adapter(vendor):
                 return result.content[0].text
 
             yield SimpleNamespace(
-                server=server.mcp, client=client, tool_samples=samples,
+                server=server.mcp,
+                client=client,
+                tool_samples=samples,
                 metadata={tool.name: tool_metadata(tool.name) for tool in tools},
                 prompt_samples={
                     "daily_briefing": {"assignee_id": "11"},
@@ -102,8 +113,10 @@ def gold_adapter(vendor):
                     "matter_file_brief": {"action_id": "101"},
                     "matter_billing_summary": {"action_id": "101"},
                 },
-                mutations=vendor.mutations, error_probe=error_probe,
-                stdio="actionstep_mcp.server:main", stdio_env=TEST_ENV,
+                mutations=vendor.mutations,
+                error_probe=error_probe,
+                stdio="actionstep_mcp.server:main",
+                stdio_env=TEST_ENV,
             )
 
     return factory

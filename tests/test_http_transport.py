@@ -117,7 +117,8 @@ def test_read_tool_reaches_mocked_vendor_and_ignores_request_credentials(monkeyp
     outcome = asyncio.run(check())
     assert outcome["isError"] is False
     assert json.loads(outcome["content"][0]["text"]) == {
-        **expected, "meta": {"returned": 1, "requested_limit": None, "has_more": None}
+        **expected,
+        "meta": {"returned": 1, "requested_limit": None, "has_more": None},
     }
     vendor.session.request.assert_called_once_with(
         "GET",

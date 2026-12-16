@@ -196,7 +196,9 @@ def test_normal_path_id_reaches_transport(method, parameter, value):
         ("create_action_folder", "name"),
     ],
 )
-@pytest.mark.parametrize("value", ["", "..", "../other", "/absolute", "folder\\name", "https://example.com"])
+@pytest.mark.parametrize(
+    "value", ["", "..", "../other", "/absolute", "folder\\name", "https://example.com"]
+)
 def test_document_and_folder_names_are_single_segments(vendor, name, field, value):
     from tests.test_request_security import invoke, text
 

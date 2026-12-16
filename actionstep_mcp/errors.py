@@ -18,7 +18,9 @@ SAFE_FALLBACK = (
     "UPSTREAM_ERROR: Actionstep request failed unexpectedly. "
     "Check the request and any write outcome before retrying."
 )
-AUTH_EXPIRED = "AUTH_FAILED: Actionstep authorization expired. Run actionstep-mcp-setup."
+AUTH_EXPIRED = (
+    "AUTH_FAILED: Actionstep authorization expired. Run actionstep-mcp-setup."
+)
 ACCESS_DENIED = (
     "PERMISSION_DENIED: Actionstep access denied. "
     "Ask your administrator to check permissions or run actionstep-mcp-setup again."
@@ -59,18 +61,28 @@ def safe_error(exc: Exception, *, write: bool = False) -> SafeToolError:
     if isinstance(exc, RequestException):
         return transport_error(write)
     message = str(exc)
-    if (isinstance(exc, FileNotFoundError) and "ACTIONSTEP" in message) or message.startswith((
-        "ACTIONSTEP_API_ENDPOINT not set",
-        "No Actionstep OAuth tokens found",
-        "ACTIONSTEP_CLIENT_ID and ACTIONSTEP_CLIENT_SECRET are required",
-    )):
-        return SafeToolError("AUTH_FAILED: Actionstep configuration is incomplete. Run actionstep-mcp-setup.")
-    if message.startswith(("No refresh token", "Actionstep API error 401", "Token refresh failed (401")):
+    if (
+        isinstance(exc, FileNotFoundError) and "ACTIONSTEP" in message
+    ) or message.startswith(
+        (
+            "ACTIONSTEP_API_ENDPOINT not set",
+            "No Actionstep OAuth tokens found",
+            "ACTIONSTEP_CLIENT_ID and ACTIONSTEP_CLIENT_SECRET are required",
+        )
+    ):
+        return SafeToolError(
+            "AUTH_FAILED: Actionstep configuration is incomplete. Run actionstep-mcp-setup."
+        )
+    if message.startswith(
+        ("No refresh token", "Actionstep API error 401", "Token refresh failed (401")
+    ):
         return SafeToolError(AUTH_EXPIRED)
     if message.startswith(("Actionstep API error 403", "Token refresh failed (403")):
         return SafeToolError(ACCESS_DENIED)
     if message.startswith("Actionstep API error 404"):
-        return SafeToolError("NOT_FOUND: Actionstep record not found. Check the ID with the corresponding list tool.")
+        return SafeToolError(
+            "NOT_FOUND: Actionstep record not found. Check the ID with the corresponding list tool."
+        )
     if message.startswith("Actionstep API error 429"):
         return SafeToolError(
             "RATE_LIMITED: Actionstep rate limit reached. Wait for the vendor's retry interval."

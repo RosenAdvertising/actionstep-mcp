@@ -24,8 +24,19 @@ PAGED = {
 
 def _group(name: str) -> str:
     entity = name.partition("_")[2]
-    if entity.startswith(("action_rate", "action_bill", "time_", "disbursement", "billing",
-                          "rate", "tax_", "utbms_", "quick_code")):
+    if entity.startswith(
+        (
+            "action_rate",
+            "action_bill",
+            "time_",
+            "disbursement",
+            "billing",
+            "rate",
+            "tax_",
+            "utbms_",
+            "quick_code",
+        )
+    ):
         return "billing"
     if entity.startswith(("action", "step")) or entity.endswith("_action"):
         return "matters"
@@ -54,7 +65,9 @@ def tool_metadata(name: str) -> dict:
     return {"group": _group(name), "pagination": paging}
 
 
-def list_json(data, key: str, *, page: int | None = None, limit: int | None = None) -> str:
+def list_json(
+    data, key: str, *, page: int | None = None, limit: int | None = None
+) -> str:
     """Keep the vendor envelope and count raw rows before any local filtering."""
     if isinstance(data, list):
         data = {key: data}
@@ -62,7 +75,9 @@ def list_json(data, key: str, *, page: int | None = None, limit: int | None = No
         # A missing collection is not evidence that a page was empty.
         raise RuntimeError("Missing collection in Actionstep response")
     rows = data[key]
-    if not isinstance(rows, (dict, list)) or (page is not None and not isinstance(rows, list)):
+    if not isinstance(rows, (dict, list)) or (
+        page is not None and not isinstance(rows, list)
+    ):
         raise RuntimeError("Invalid collection rows")
     returned = len(rows) if isinstance(rows, list) else int(bool(rows))
     meta = dict(data.get("meta") or {})

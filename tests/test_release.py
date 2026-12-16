@@ -30,7 +30,10 @@ def test_shared_contract_checksum():
     data = (ROOT / "tests/test_gold_standard_contract.py").read_bytes()
     _, marker, body = data.partition(b"# ----- Shared contract below this line -----\n")
     assert marker and body.startswith(b"DIGESTS =")
-    assert sha256(body).hexdigest() == "7c350d7b9ab90aa163e6f971b3d1e1d46532f301ef8c30174afccd96fc092b1c"
+    assert (
+        sha256(body).hexdigest()
+        == "7c350d7b9ab90aa163e6f971b3d1e1d46532f301ef8c30174afccd96fc092b1c"
+    )
 
 
 def test_version_and_environment_metadata():
@@ -42,11 +45,12 @@ def test_version_and_environment_metadata():
     for dependency in project["dependencies"]:
         requirement = Requirement(dependency)
         assert packages[requirement.name] in requirement.specifier
-        assert requirement.specifier == Requirement(
-            requirement.name + bounds[requirement.name]
-        ).specifier
+        assert (
+            requirement.specifier
+            == Requirement(requirement.name + bounds[requirement.name]).specifier
+        )
     registry = json.loads((ROOT / "server.json").read_text())
-    package, = registry["packages"]
+    (package,) = registry["packages"]
     assert registry["name"] == "io.github.rosenadvertising/actionstep-mcp"
     assert package["identifier"] == project["name"] == server.mcp.name
     assert package["transport"] == {"type": "stdio"}
@@ -57,7 +61,9 @@ def test_version_and_environment_metadata():
     example = (ROOT / ".env.example").read_text()
     assert variables.keys() == set(re.findall(r"^([A-Z_]+)=", example, re.M))
     configuration = README.split("### Configuration")[1].split("## Connect a client")[0]
-    assert variables.keys() == set(re.findall(r"^\| `([A-Z_]+)` \|", configuration, re.M))
+    assert variables.keys() == set(
+        re.findall(r"^\| `([A-Z_]+)` \|", configuration, re.M)
+    )
     assert variables["ACTIONSTEP_CLIENT_SECRET"]["isSecret"]
     for relative in re.findall(r"\]\((?!https?://)([^)]+)\)", README):
         assert (ROOT / relative).is_file()
@@ -65,14 +71,20 @@ def test_version_and_environment_metadata():
 
 def test_worked_read_replays_against_synthetic_action(vendor):
     assert "utm_campaign=actionstep-mcp" in README.splitlines()[0]
-    assert README.splitlines()[-2].startswith("Built and maintained by [Rosen Advertising]")
+    assert README.splitlines()[-2].startswith(
+        "Built and maintained by [Rosen Advertising]"
+    )
     assert README.splitlines()[-1].startswith("Ask about hosting with [DataLink]")
     example = " ".join(README.split()[:150])
     call = ast.parse(re.search(r"```text (.*?) ```", example)[1], mode="eval").body
-    assert isinstance(call, ast.Call) and call.func.id == "list_actions" and not call.args
+    assert (
+        isinstance(call, ast.Call) and call.func.id == "list_actions" and not call.args
+    )
     args = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords}
     expected = json.loads(re.search(r"```json (.*?) ```", example)[1])
-    vendor.rows["actions"] = [{"id": "101", "name": "Example lease review", "status": "open"}]
+    vendor.rows["actions"] = [
+        {"id": "101", "name": "Example lease review", "status": "open"}
+    ]
 
     async def check():
         async with Client(server.mcp, cache=None) as client:
@@ -93,11 +105,22 @@ def test_documented_client_commands_match():
     assert command == json.loads(cursor)["mcpServers"]["actionstep"]
     assert command == tomllib.loads(config)["mcp_servers"]["actionstep"]
     assert shlex.split(code) == [
-        "claude", "mcp", "add", "--transport", "stdio", "actionstep", "--",
-        command["command"], *command["args"],
+        "claude",
+        "mcp",
+        "add",
+        "--transport",
+        "stdio",
+        "actionstep",
+        "--",
+        command["command"],
+        *command["args"],
     ]
     assert command["args"] == [
-        "run", "--locked", "--directory", "/absolute/path/to/actionstep-mcp", "actionstep-mcp"
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/actionstep-mcp",
+        "actionstep-mcp",
     ]
 
 
@@ -115,7 +138,11 @@ def test_discovery_effects_and_readme_tables(vendor):
             assert hints.open_world_hint is True
             if tool.name.startswith(("get_", "list_")):
                 counts["read"] += 1
-                assert hints.read_only_hint and not hints.destructive_hint and hints.idempotent_hint
+                assert (
+                    hints.read_only_hint
+                    and not hints.destructive_hint
+                    and hints.idempotent_hint
+                )
             elif tool.name.startswith(("delete_", "remove_")):
                 counts["delete"] += 1
                 assert not hints.read_only_hint and hints.destructive_hint
@@ -124,8 +151,12 @@ def test_discovery_effects_and_readme_tables(vendor):
                 assert not hints.read_only_hint
                 overwrite = tool.name.startswith("update_")
                 irreversible = tool.name in {
-                    "create_email", "create_sms", "create_disbursement", "create_time_entry",
-                    "create_rest_hook", "transition_action_step",
+                    "create_email",
+                    "create_sms",
+                    "create_disbursement",
+                    "create_time_entry",
+                    "create_rest_hook",
+                    "transition_action_step",
                 }
                 assert hints.destructive_hint == (overwrite or irreversible)
                 assert hints.idempotent_hint == overwrite

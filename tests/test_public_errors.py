@@ -264,7 +264,10 @@ def test_retry_after_budget_is_shared_across_independent_tool_requests(monkeypat
         client.get("actions")
         with pytest.raises(Exception) as exc:
             client.get("participants")
-        assert str(exc.value) == "RATE_LIMITED: Actionstep rate limit reached after 0 automatic retries. Retry in 40 seconds."
+        assert (
+            str(exc.value)
+            == "RATE_LIMITED: Actionstep rate limit reached after 0 automatic retries. Retry in 40 seconds."
+        )
         assert sleeps == [40]
         assert budget.remaining == 20
     finally:

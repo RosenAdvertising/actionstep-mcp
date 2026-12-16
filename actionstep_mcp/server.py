@@ -1634,7 +1634,9 @@ def list_email_associations(email_id: inputs.EmailId = "") -> str:
 
 
 @mcp.tool(title="Create email association", annotations=CREATE)
-def create_email_association(email_id: inputs.EmailId, action_id: inputs.ActionId) -> str:
+def create_email_association(
+    email_id: inputs.EmailId, action_id: inputs.ActionId
+) -> str:
     """Associate an email with an action (matter)."""
     try:
         return json.dumps(
@@ -1767,7 +1769,9 @@ def get_data_collection_record(record_id: inputs.CollectionRecordId) -> str:
 
 
 @mcp.tool(title="Create data collection record", annotations=CREATE)
-def create_data_collection_record(dc_id: inputs.DcId, action_id: inputs.ActionId) -> str:
+def create_data_collection_record(
+    dc_id: inputs.DcId, action_id: inputs.ActionId
+) -> str:
     """Create a data collection record for an action."""
     try:
         return json.dumps(
@@ -1778,7 +1782,9 @@ def create_data_collection_record(dc_id: inputs.DcId, action_id: inputs.ActionId
 
 
 @mcp.tool(title="List data collection record values", annotations=READ)
-def list_data_collection_record_values(record_id: inputs.CollectionRecordId = "") -> str:
+def list_data_collection_record_values(
+    record_id: inputs.CollectionRecordId = "",
+) -> str:
     """List field values for a data collection record. One response only. Coverage may be partial."""
     try:
         return list_json(
@@ -2113,7 +2119,9 @@ def list_participant_relationship_types() -> str:
 
 
 @mcp.resource(
-    "actionstep://action_types", name="action_types", title="Matter types",
+    "actionstep://action_types",
+    name="action_types",
+    title="Matter types",
     mime_type="application/json",
 )
 def action_types_resource() -> str:
@@ -2122,7 +2130,9 @@ def action_types_resource() -> str:
 
 
 @mcp.resource(
-    "actionstep://participant_types", name="participant_types", title="Contact roles",
+    "actionstep://participant_types",
+    name="participant_types",
+    title="Contact roles",
     mime_type="application/json",
 )
 def participant_types_resource() -> str:
@@ -2137,7 +2147,9 @@ def _operation(tool) -> str:
 
 
 @mcp.resource(
-    "actionstep://capabilities", name="capabilities", title="Actionstep capabilities",
+    "actionstep://capabilities",
+    name="capabilities",
+    title="Actionstep capabilities",
     mime_type="application/json",
 )
 async def capabilities_resource() -> str:
@@ -2151,21 +2163,30 @@ async def capabilities_resource() -> str:
     }
     resources = sorted(str(r.uri) for r in await mcp.list_resources())
     counts = Counter(t["class"] for t in tools.values())
-    return json.dumps({
-        "name": mcp.name,
-        "version": mcp.version,
-        "counts": {
-            "R": counts["R"], "W": counts["W"], "D": counts["D"], "U": 0,
-            "prompts": len(prompts), "resources": len(resources),
+    return json.dumps(
+        {
+            "name": mcp.name,
+            "version": mcp.version,
+            "counts": {
+                "R": counts["R"],
+                "W": counts["W"],
+                "D": counts["D"],
+                "U": 0,
+                "prompts": len(prompts),
+                "resources": len(resources),
+            },
+            "tools": tools,
+            "prompts": prompts,
+            "resources": resources,
         },
-        "tools": tools,
-        "prompts": prompts,
-        "resources": resources,
-    }, sort_keys=True)
+        sort_keys=True,
+    )
 
 
 @mcp.resource(
-    "actionstep://guide/workflows", name="workflows", title="Actionstep workflows",
+    "actionstep://guide/workflows",
+    name="workflows",
+    title="Actionstep workflows",
     mime_type="text/markdown",
 )
 async def workflows_resource() -> str:
@@ -2173,7 +2194,9 @@ async def workflows_resource() -> str:
     rows = []
     for tool in await mcp.list_tools():
         if tool.name.startswith("list_"):
-            filters = [p for p in tool.input_schema["properties"] if p not in {"limit", "page"}]
+            filters = [
+                p for p in tool.input_schema["properties"] if p not in {"limit", "page"}
+            ]
             names = ", ".join(filters) or "None"
             mode = "page, limit" if tool.name in PAGED else "Single response"
             rows.append(f"| {tool.name} | {names} | {mode} |")
@@ -2206,7 +2229,9 @@ Single responses have an unknown cap and no next page control. Treat them as par
 
 
 @mcp.resource(
-    "actionstep://reference/safety", name="safety", title="Actionstep safety",
+    "actionstep://reference/safety",
+    name="safety",
+    title="Actionstep safety",
     mime_type="text/markdown",
 )
 async def safety_resource() -> str:
@@ -2259,7 +2284,9 @@ and {RETRY_SECONDS} seconds of waiting per call. It does not retry timeouts or s
 
 
 @mcp.resource(
-    "actionstep://security-notes", name="security_notes", title="Security notes",
+    "actionstep://security-notes",
+    name="security_notes",
+    title="Security notes",
     mime_type="text/markdown",
 )
 async def security_notes_resource() -> str:
@@ -2268,23 +2295,30 @@ async def security_notes_resource() -> str:
 
 
 @mcp.resource(
-    "actionstep://schema/{entity}", name="entity_schema", title="Writable fields",
+    "actionstep://schema/{entity}",
+    name="entity_schema",
+    title="Writable fields",
     mime_type="application/json",
 )
 async def schema_resource(entity: str) -> str:
     """Inspect create and update inputs by entity, such as action or time-entry."""
     schemas = {
-        t.name: t.input_schema for t in await mcp.list_tools()
+        t.name: t.input_schema
+        for t in await mcp.list_tools()
         if t.name.startswith(("create_", "update_"))
         and t.name.partition("_")[2].replace("_", "-") == entity
     }
     if not schemas:
-        raise SafeResourceError("UNSUPPORTED: Unknown entity. Choose a writable entity from capabilities.")
-    return json.dumps({
-        "entity": entity,
-        "pathIds": "ASCII letters, digits, dot, underscore, hyphen or tilde, excluding . and ..",
-        "operations": schemas,
-    })
+        raise SafeResourceError(
+            "UNSUPPORTED: Unknown entity. Choose a writable entity from capabilities."
+        )
+    return json.dumps(
+        {
+            "entity": entity,
+            "pathIds": "ASCII letters, digits, dot, underscore, hyphen or tilde, excluding . and ..",
+            "operations": schemas,
+        }
+    )
 
 
 # ── Prompts ───────────────────────────────────────────────────────────────────
@@ -2295,13 +2329,20 @@ PAGE_RULE = f"""Start each paged list at page={FIRST_PAGE} with limit={MAX_LIMIT
 metadata if present. Stop on errors, repeated pages or cancellation. Report partial coverage for
 any unfinished list, with pages read and the next page needed. Label derived counts and totals partial."""
 
-PromptAction = Annotated[str, Field(
-    description="Matter ID from list_actions.", pattern=r"^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$",
-)]
-PromptAssignee = Annotated[str, Field(
-    description="User ID from list_users. Leave blank for the current user.",
-    pattern=r"^([A-Za-z0-9_~-][A-Za-z0-9._~-]*)?$",
-)]
+PromptAction = Annotated[
+    str,
+    Field(
+        description="Matter ID from list_actions.",
+        pattern=r"^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$",
+    ),
+]
+PromptAssignee = Annotated[
+    str,
+    Field(
+        description="User ID from list_users. Leave blank for the current user.",
+        pattern=r"^([A-Za-z0-9_~-][A-Za-z0-9._~-]*)?$",
+    ),
+]
 
 
 @mcp.prompt()
@@ -2453,7 +2494,9 @@ async def _safe_call_tool(name, arguments, context=None):
                     expected = spec.get("type", "the documented shape")
                     if "enum" in spec:
                         expected = "one of " + ", ".join(repr(v) for v in spec["enum"])
-                    elif field == "file_name" or (field == "name" and name.endswith("_folder")):
+                    elif field == "file_name" or (
+                        field == "name" and name.endswith("_folder")
+                    ):
                         expected = "a single name without a path or URL"
                     if "minimum" in spec:
                         expected += f" greater than or equal to {spec['minimum']}"
@@ -2473,7 +2516,11 @@ async def _safe_call_tool(name, arguments, context=None):
         if str(error).startswith("NOT_FOUND:"):
             # The schema supplies the lookup name without echoing a caller's ID.
             for field, spec in tool.parameters["properties"].items():
-                if field.endswith("_id") and field in arguments and spec.get("description"):
+                if (
+                    field.endswith("_id")
+                    and field in arguments
+                    and spec.get("description")
+                ):
                     raise ToolError(
                         f"NOT_FOUND: Record not found. Check {spec['description']}"
                     ) from None

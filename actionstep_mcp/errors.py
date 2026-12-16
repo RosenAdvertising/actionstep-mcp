@@ -1,6 +1,9 @@
 """Safe MCP errors for Actionstep operations."""
 
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
+from requests import RequestException
+
+from .url_security import UnsafeURL
 
 
 class SafeToolError(ToolError):
@@ -12,105 +15,92 @@ class SafeResourceError(ResourceError):
 
 
 SAFE_FALLBACK = (
-    "Actionstep request failed unexpectedly. Check the application log for details."
+    "UPSTREAM_ERROR: Actionstep request failed unexpectedly. "
+    "Check the request and any write outcome before retrying."
+)
+AUTH_EXPIRED = (
+    "AUTH_FAILED: Actionstep authorization expired. Run actionstep-mcp-setup."
+)
+ACCESS_DENIED = (
+    "PERMISSION_DENIED: Actionstep access denied. "
+    "Ask your administrator to check permissions or run actionstep-mcp-setup again."
 )
 
 
-def safe_error(exc: Exception, *, write: bool = False) -> SafeToolError:
-    """Map known failures to safe, actionable messages and mask everything else."""
-    from actionstep_mcp.url_security import UnsafeURL
-
-    from requests import RequestException
-
-    from requests.exceptions import (
-        ConnectTimeout,
-        ConnectionError,
-        ReadTimeout,
-        Timeout,
+def rate_limit_error(seconds: int, retries: int) -> SafeToolError:
+    return SafeToolError(
+        f"RATE_LIMITED: Actionstep rate limit reached after {retries} automatic retries. "
+        f"Retry in {seconds} seconds."
     )
 
-    if isinstance(exc, UnsafeURL):
+
+def transport_error(write: bool) -> SafeToolError:
+    if write:
         return SafeToolError(
-            "Webhook target_url must be a public HTTPS URL approved by "
-            "ACTIONSTEP_ALLOWED_DESTINATION_HOSTS; configure trusted hostnames."
+            "TIMEOUT: Actionstep connection timed out or failed and the write outcome is unknown. "
+            "Check whether it completed before retrying."
         )
+    return SafeToolError(
+        "TIMEOUT: Actionstep connection timed out or failed. Check connectivity and retry."
+    )
+
+
+def safe_error(exc: Exception, *, write: bool = False) -> SafeToolError:
+    """Map failures to public messages without forwarding vendor detail or user input."""
     if isinstance(exc, SafeToolError):
         return SafeToolError(str(exc))
     if isinstance(exc, ToolError):
-        cause = exc.__cause__
-        if isinstance(cause, SafeToolError):
-            return SafeToolError(str(cause))
+        if isinstance(exc.__cause__, SafeToolError):
+            return SafeToolError(str(exc.__cause__))
         return SafeToolError(SAFE_FALLBACK)
-    if isinstance(exc, FileNotFoundError) and "ACTIONSTEP" in str(exc):
+    if isinstance(exc, UnsafeURL):
         return SafeToolError(
-            "Actionstep configuration is missing. Run: actionstep-mcp-setup"
-        )
-    if isinstance(exc, (ConnectTimeout, ConnectionError, ReadTimeout, Timeout)):
-        if write:
-            return SafeToolError(
-                "Actionstep connection timed out or failed; the write outcome is unknown. "
-                "Check whether it completed before retrying."
-            )
-        return SafeToolError(
-            "Actionstep connection timed out or failed. Check connectivity and retry."
+            "VALIDATION_ERROR: Invalid webhook target_url. "
+            "Use public HTTPS and a host approved in ACTIONSTEP_ALLOWED_DESTINATION_HOSTS."
         )
     if isinstance(exc, RequestException):
-        if write:
-            return SafeToolError(
-                "Actionstep transport failed; the write outcome is unknown. "
-                "Check whether it completed before retrying."
-            )
-        return SafeToolError(
-            "Actionstep transport failed. Check connectivity and retry."
-        )
+        return transport_error(write)
     message = str(exc)
-    if message == "ACTIONSTEP_API_ENDPOINT not set. Run: actionstep-mcp-setup":
-        return SafeToolError(message)
-    if message == "No Actionstep OAuth tokens found. Run: actionstep-mcp-setup":
-        return SafeToolError(message)
+    if (
+        isinstance(exc, FileNotFoundError) and "ACTIONSTEP" in message
+    ) or message.startswith(
+        (
+            "ACTIONSTEP_API_ENDPOINT not set",
+            "No Actionstep OAuth tokens found",
+            "ACTIONSTEP_CLIENT_ID and ACTIONSTEP_CLIENT_SECRET are required",
+        )
+    ):
+        return SafeToolError(
+            "AUTH_FAILED: Actionstep configuration is incomplete. Run actionstep-mcp-setup."
+        )
     if message.startswith(
-        "ACTIONSTEP_CLIENT_ID and ACTIONSTEP_CLIENT_SECRET are required"
+        ("No refresh token", "Actionstep API error 401", "Token refresh failed (401")
     ):
+        return SafeToolError(AUTH_EXPIRED)
+    if message.startswith(("Actionstep API error 403", "Token refresh failed (403")):
+        return SafeToolError(ACCESS_DENIED)
+    if message.startswith("Actionstep API error 404"):
         return SafeToolError(
-            "Actionstep authorization is incomplete. Run: actionstep-mcp-setup"
-        )
-    if message.startswith("No refresh token"):
-        return SafeToolError(
-            "Actionstep authorization expired. Run: actionstep-mcp-setup"
-        )
-    if message.startswith("Actionstep API error 401") or message.startswith(
-        "Token refresh failed (401"
-    ):
-        return SafeToolError(
-            "Actionstep authorization expired. Run: actionstep-mcp-setup"
-        )
-    if message.startswith("Actionstep API error 403") or message.startswith(
-        "Token refresh failed (403"
-    ):
-        return SafeToolError(
-            "Actionstep access denied: the connected account lacks permission for this action "
-            "(or the authorization expired; re-run actionstep-mcp-setup if so)."
+            "NOT_FOUND: Actionstep record not found. Check the ID with the corresponding list tool."
         )
     if message.startswith("Actionstep API error 429"):
         return SafeToolError(
-            "Actionstep rate limit reached. Retry after the time specified by Actionstep."
+            "RATE_LIMITED: Actionstep rate limit reached. Wait for the vendor's retry interval."
         )
-    if message.startswith("Actionstep API error 400") or message.startswith(
-        "Actionstep API error 422"
-    ):
+    if message.startswith(("Actionstep API error 400", "Actionstep API error 422")):
         return SafeToolError(
-            "Actionstep rejected the request. Check the supplied values and try again."
+            "VALIDATION_ERROR: Actionstep rejected the request. Check the supplied values and try again."
         )
-    if message.startswith("Actionstep API error "):
+    if message.startswith(("Actionstep API error 405", "Actionstep API error 501")):
         return SafeToolError(
-            "Actionstep request failed. Check the request and try again."
+            "UNSUPPORTED: Actionstep does not support this request. Use the Actionstep interface."
         )
     if message.startswith("Actionstep API returned a non-JSON response"):
         return SafeToolError(
-            "Actionstep returned an unexpected response. Try again or contact support."
+            "UPSTREAM_ERROR: Actionstep returned an unexpected response. Check the outcome before retrying."
         )
     if isinstance(exc, (ValueError, TypeError)):
         return SafeToolError(
-            "Invalid Actionstep request values. Check the supplied values and try again."
+            "VALIDATION_ERROR: Invalid Actionstep request values. Check the input schema and endpoint."
         )
     return SafeToolError(SAFE_FALLBACK)

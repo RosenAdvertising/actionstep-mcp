@@ -116,7 +116,10 @@ def test_read_tool_reaches_mocked_vendor_and_ignores_request_credentials(monkeyp
 
     outcome = asyncio.run(check())
     assert outcome["isError"] is False
-    assert json.loads(outcome["content"][0]["text"]) == expected
+    assert json.loads(outcome["content"][0]["text"]) == {
+        **expected,
+        "meta": {"returned": 1, "requested_limit": None, "has_more": None},
+    }
     vendor.session.request.assert_called_once_with(
         "GET",
         "https://offline.invalid/api/rest/users",
@@ -356,8 +359,8 @@ def test_tool_cancellation_propagates_and_resets_request_context(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Spec v1 security-review regressions: empty env values, host spelling,
-# import-time version, and serialised token refresh (F3, F4, F7, F8, F5)
+# Transport regressions for empty env values, host spelling,
+# import-time version, and serialised token refresh
 # ---------------------------------------------------------------------------
 
 
@@ -392,7 +395,7 @@ def test_uppercase_localhost_exits_without_allowed_hosts(monkeypatch):
 
 
 def test_server_import_survives_missing_distribution_metadata(monkeypatch):
-    """A fresh import must survive absent distribution metadata (review F8)."""
+    """A fresh import must survive absent distribution metadata."""
 
     def missing(name):
         raise importlib.metadata.PackageNotFoundError(name)

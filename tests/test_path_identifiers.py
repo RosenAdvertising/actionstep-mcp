@@ -187,3 +187,23 @@ def test_normal_path_id_reaches_transport(method, parameter, value):
     calls = request.call_args_list + send.call_args_list
     assert calls
     assert any(str(value) in str(call) for call in calls)
+
+
+@pytest.mark.parametrize(
+    "name,field",
+    [
+        ("create_action_document", "file_name"),
+        ("create_action_folder", "name"),
+    ],
+)
+@pytest.mark.parametrize(
+    "value", ["", "..", "../other", "/absolute", "folder\\name", "https://example.com"]
+)
+def test_document_and_folder_names_are_single_segments(vendor, name, field, value):
+    from tests.test_request_security import invoke, text
+
+    result = invoke(name, {"action_id": "101", field: value})
+    assert result.is_error
+    assert "VALIDATION_ERROR" in text(result)
+    assert field in text(result)
+    assert not vendor.reads and not vendor.mutations

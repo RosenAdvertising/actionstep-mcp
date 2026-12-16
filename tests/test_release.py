@@ -62,7 +62,7 @@ def test_version_and_environment_metadata():
     assert variables.keys() == set(re.findall(r"^([A-Z_]+)=", example, re.M))
     configuration = README.split("### Configuration")[1].split("## Connect a client")[0]
     assert variables.keys() == set(
-        re.findall(r"^\| `([A-Z_]+)` \|", configuration, re.M)
+        re.findall(r"^\| `([A-Z_]+)` +\|", configuration, re.M)
     )
     assert variables["ACTIONSTEP_CLIENT_SECRET"]["isSecret"]
     for relative in re.findall(r"\]\((?!https?://)([^)]+)\)", README):
@@ -76,19 +76,25 @@ def test_worked_read_replays_against_synthetic_action(vendor):
     )
     assert README.splitlines()[-1].startswith("Ask about hosting with [DataLink]")
     example = " ".join(README.split()[:150])
-    call = ast.parse(re.search(r"```text (.*?) ```", example)[1], mode="eval").body
-    assert (
-        isinstance(call, ast.Call) and call.func.id == "list_actions" and not call.args
-    )
-    args = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords}
-    expected = json.loads(re.search(r"```json (.*?) ```", example)[1])
+    request = re.search(r"```text (.*?) ```", example)
+    result_json = re.search(r"```json (.*?) ```", example)
+    assert request and result_json
+    call = ast.parse(request[1], mode="eval").body
+    assert isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+    name = call.func.id
+    assert name == "list_actions" and not call.args
+    args = {}
+    for kw in call.keywords:
+        assert kw.arg is not None
+        args[kw.arg] = ast.literal_eval(kw.value)
+    expected = json.loads(result_json[1])
     vendor.rows["actions"] = [
         {"id": "101", "name": "Example lease review", "status": "open"}
     ]
 
     async def check():
         async with Client(server.mcp, cache=None) as client:
-            response = await client.call_tool(call.func.id, args)
+            response = await client.call_tool(name, args)
             assert not response.is_error
             assert json.loads(content(response)) == expected
 
@@ -135,6 +141,7 @@ def test_discovery_effects_and_readme_tables(vendor):
             assert "confirm" not in properties
             assert all(spec.get("description") for spec in properties.values())
             hints = tool.annotations
+            assert hints is not None, tool.name
             assert hints.open_world_hint is True
             if tool.name.startswith(("get_", "list_")):
                 counts["read"] += 1

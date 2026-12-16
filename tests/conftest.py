@@ -22,6 +22,7 @@ class OfflineVendor:
     """Serve wrapped Actionstep collections at the HTTP boundary."""
 
     def __init__(self):
+        self.headers = {}
         self.reads = []
         self.mutations = []
         self.rows = {}
@@ -62,9 +63,9 @@ def vendor(monkeypatch):
     transport = OfflineVendor()
     client = object.__new__(server.ActionstepClient)
     client.api_endpoint = TEST_ENV["ACTIONSTEP_API_ENDPOINT"]
-    client.session = transport
-    client.tm = SimpleNamespace(access_token="synthetic", refresh=lambda: None)
-    transport.headers = {}
+    tokens = SimpleNamespace(access_token="synthetic", refresh=lambda: None)
+    monkeypatch.setattr(client, "session", transport, raising=False)
+    monkeypatch.setattr(client, "tm", tokens, raising=False)
     monkeypatch.setattr(server, "ActionstepClient", lambda: client)
     return transport
 
@@ -72,6 +73,7 @@ def vendor(monkeypatch):
 @pytest.fixture
 def gold_adapter(vendor):
     from mcp import Client
+    from mcp.types import TextContent
     from actionstep_mcp import server
     from actionstep_mcp.paging import tool_metadata
 
@@ -101,7 +103,9 @@ def gold_adapter(vendor):
                 vendor.marker = marker
                 result = await client.call_tool("get_action", {"action_id": "101"})
                 assert result.is_error and not vendor.mutations
-                return result.content[0].text
+                block = result.content[0]
+                assert isinstance(block, TextContent)
+                return block.text
 
             yield SimpleNamespace(
                 server=server.mcp,

@@ -16,9 +16,11 @@ from tests.test_gold_standard_contract import content
 
 async def read_pages(client, prompt, name, identifier):
     """Act as a host using the prompt's named arguments and raw page boundary."""
-    args = re.search(rf"\b{name}\(([^)]*)\)", prompt)[1]
-    args = re.sub(r"<(?:user|matter) ID>", repr(identifier), args)
+    match = re.search(rf"\b{name}\(([^)]*)\)", prompt)
+    assert match, name
+    args = re.sub(r"<(?:user|matter) ID>", repr(identifier), match[1])
     call = ast.parse(f"{name}({args})", mode="eval").body
+    assert isinstance(call, ast.Call)
     kwargs = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
     assert (kwargs["page"], kwargs["limit"]) == (1, 200)
     assert "Increment page by one until a short page" in prompt
@@ -42,7 +44,7 @@ async def read_pages(client, prompt, name, identifier):
         assert meta["has_more"] is None
         assert meta["next_page"] == kwargs["page"] + 1
         kwargs["page"] = meta["next_page"]
-    pytest.fail("Paging did not terminate")
+    raise AssertionError("Paging did not terminate")
 
 
 def test_daily_briefing_filters_locally_after_paging(vendor):

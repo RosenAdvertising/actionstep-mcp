@@ -50,6 +50,7 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
             prompts = (await client.list_prompts()).prompts
             assert {p.name for p in prompts} == expected.keys()
             for prompt in prompts:
+                assert prompt.arguments is not None
                 assert all(a.description for a in prompt.arguments)
                 sample = {a.name: "101" for a in prompt.arguments}
                 body = content(await client.get_prompt(prompt.name, sample))
@@ -61,6 +62,7 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
                 assert not re.search(r"\b(all|entire|every)\b", body, re.I)
 
             instructions = server.mcp.instructions
+            assert instructions
             assert "actions cannot be deleted" in instructions.lower()
             assert {"get_action", "create_action", "update_action"} <= schemas.keys()
             assert "delete_action" not in schemas
@@ -77,17 +79,13 @@ def test_workflow_references_resolve_to_the_intended_operations(vendor):
                     & params.keys()
                 )
             for name in ("list_users", "list_rest_hooks"):
-                assert not re.search(
-                    r"\ball\b",
-                    server.mcp._tool_manager.get_tool(name).description,
-                    re.I,
-                )
+                tool = server.mcp._tool_manager.get_tool(name)
+                assert tool and tool.description
+                assert not re.search(r"\ball\b", tool.description, re.I)
 
             resources = (await client.list_resources()).resources
-            assert all(
-                r.name and r.title and r.description and r.mime_type for r in resources
-            )
             for item in resources:
+                assert item.name and item.title and item.description and item.mime_type
                 assert not re.search(r"\ball\b", item.description, re.I)
             for path, key in (
                 ("action_types", "actiontypes"),

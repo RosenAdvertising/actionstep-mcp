@@ -1,8 +1,8 @@
 """Destination policy checks through registered MCP calls, with mocked transport."""
 
 import pytest
-from .test_request_security import api as api
-from .test_request_security import invoke, text, BAD_URLS
+
+from .test_request_security import BAD_URLS, invoke, text
 
 SETTING = "ACTIONSTEP_ALLOWED_DESTINATION_HOSTS"
 
